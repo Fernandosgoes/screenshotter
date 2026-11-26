@@ -341,9 +341,10 @@ impl Editor {
         self.state = Interaction::Idle;
     }
 
-    /// A cruzinha de mover texto só responde com um texto escrito ou selecionado.
+    /// A cruzinha de mover texto responde com um texto sendo digitado ou qualquer texto já desenhado
+    /// (depois de Enter o texto fica desenhado, mas não selecionado: a cruzinha tem que funcionar).
     pub fn can_move_text(&self) -> bool {
-        self.text.as_ref().is_some_and(|t| !t.buf.is_empty()) || self.doc.selected_text_origin().is_some()
+        self.text.as_ref().is_some_and(|t| !t.buf.is_empty()) || self.doc.has_text()
     }
 
     /// Clique na cruzinha: confirma o texto em edição e seleciona o texto para mover.
@@ -716,6 +717,29 @@ mod tests {
         e.start_move_text();
         e.on_mouse_down(Point { x: 600, y: 450 });
         assert_eq!(e.tool, Tool::Text);
+    }
+
+    #[test]
+    fn move_text_handle_works_after_enter_commits_text() {
+        let mut e = Editor::test_new(800, 600);
+        e.on_mouse_down(Point { x: 10, y: 10 });
+        e.on_mouse_move(Point { x: 700, y: 500 }, false);
+        e.on_mouse_up();
+        e.set_tool(Tool::Text);
+        e.on_mouse_down(Point { x: 100, y: 100 });
+        e.on_char('o');
+        // Enter fecha a caixa: texto desenhado, mas nada selecionado.
+        assert!(e.on_enter(false));
+        assert!(e.doc.selected_text_origin().is_none());
+        // A cruzinha continua respondendo e seleciona o texto para mover.
+        assert!(e.can_move_text());
+        e.start_move_text();
+        assert_eq!(e.tool, Tool::MoveText);
+        assert!(e.doc.selected_text_origin().is_some());
+        // Depois de mover e voltar ao T, a cruzinha ainda funciona.
+        e.on_enter(false);
+        assert_eq!(e.tool, Tool::Text);
+        assert!(e.can_move_text());
     }
 
 #[test]

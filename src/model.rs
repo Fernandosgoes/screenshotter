@@ -211,6 +211,11 @@ impl Document {
         self.selected.is_some()
     }
 
+    /// Há algum texto já desenhado (selecionado ou não).
+    pub fn has_text(&self) -> bool {
+        self.items.iter().any(|a| matches!(a, Annotation::Text { .. }))
+    }
+
     /// Canto do texto selecionado (se o objeto selecionado for um texto).
     pub fn selected_text_origin(&self) -> Option<Point> {
         match self.selected.and_then(|i| self.items.get(i)) {
