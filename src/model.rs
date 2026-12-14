@@ -30,6 +30,12 @@ pub fn text_line_height(size: u32) -> i32 {
     size as i32 * 12 / 10 + 2
 }
 
+/// Largura mínima do balão/caixa de texto: um quadrado do tamanho da letra (com margem).
+/// Cresce e diminui com o tamanho da fonte, então a caixa vazia acompanha o texto.
+pub fn text_min_w(size: u32) -> i32 {
+    text_line_height(size) + 2 * crate::editor::TEXT_PAD
+}
+
 /// Limites aproximados do objeto, usados para seleção e pixelização.
 pub fn bounds_of(a: &Annotation) -> Rect {
     match a {
@@ -60,7 +66,7 @@ pub fn bounds_of(a: &Annotation) -> Rect {
             Rect {
                 x: at.x - pad,
                 y: at.y - pad,
-                w: (longest * size * 3 / 4 + 2 * pad + 4).max(crate::editor::TEXT_MIN_W),
+                w: (longest * size * 3 / 4 + 2 * pad + 4).max(text_min_w(size as u32)),
                 h: (lines * line_h + 2 * pad).max(line_h + 2 * pad),
             }
         }

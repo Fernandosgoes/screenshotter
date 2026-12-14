@@ -4,9 +4,9 @@
 use crate::config::{Color, TextFont};
 use crate::gfx::{Canvas, argb};
 use std::sync::atomic::{AtomicU8, Ordering};
-use crate::editor::{TEXT_MIN_W, TEXT_PAD};
+use crate::editor::TEXT_PAD;
 use crate::geom::{Point, Rect};
-use crate::model::{Annotation, NUMBER_RADIUS, text_line_height};
+use crate::model::{Annotation, NUMBER_RADIUS, text_line_height, text_min_w};
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use windows::Win32::Foundation::{POINT, RECT, SIZE};
@@ -250,7 +250,7 @@ pub unsafe fn text_bubble(hdc: HDC, at: Point, text: &str, size: u32) -> RECT {
         let (widest, _) = measure_text(hdc, text, size);
         let line_h = text_line_height(size);
         let lines = text.split('\n').count() as i32;
-        let w = (widest + 2 * TEXT_PAD + 4).max(TEXT_MIN_W);
+        let w = (widest + 2 * TEXT_PAD + 4).max(text_min_w(size));
         let h = (lines * line_h + 2 * TEXT_PAD).max(line_h + 2 * TEXT_PAD);
         RECT { left: at.x - TEXT_PAD, top: at.y - TEXT_PAD, right: at.x - TEXT_PAD + w, bottom: at.y - TEXT_PAD + h }
     }

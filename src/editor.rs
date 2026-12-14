@@ -4,7 +4,7 @@
 use crate::capture::Capture;
 use crate::config::{Color, ImageFormat, Settings};
 use crate::geom::{self, Handle, Point, Rect};
-use crate::model::{Annotation, Document, bounds_of, text_line_height};
+use crate::model::{Annotation, Document, bounds_of, text_line_height, text_min_w};
 
 /// Tolerância para pegar uma alça da seleção, em pixels.
 pub const HANDLE_TOL: i32 = 6;
@@ -12,8 +12,6 @@ const MIN_SEL: i32 = 2;
 const NUMBER_COLORS: [Color; 3] = [Color::Red, Color::Green, Color::Blue];
 /// Margem entre o texto e a borda da caixa de edição.
 pub const TEXT_PAD: i32 = 5;
-/// Largura mínima da caixa de edição de texto (visível mesmo vazia).
-pub const TEXT_MIN_W: i32 = 120;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -188,7 +186,7 @@ impl Editor {
         Some(Rect {
             x: t.at.x - TEXT_PAD,
             y: t.at.y - TEXT_PAD,
-            w: (b.w + 2 * TEXT_PAD).max(TEXT_MIN_W),
+            w: (b.w + 2 * TEXT_PAD).max(text_min_w(self.text_size)),
             h: (b.h + 2 * TEXT_PAD).max(min_h + 2 * TEXT_PAD),
         })
     }
@@ -606,9 +604,23 @@ mod tests {
         e.set_tool(Tool::Text);
         e.on_mouse_down(Point { x: 100, y: 100 });
         let b = e.text_box().expect("caixa aberta");
-        assert!(b.w >= 120 && b.h > 0);
+        assert!(b.w >= text_min_w(e.text_size) && b.h > 0);
         e.on_mouse_down(Point { x: 150, y: 110 }); // dentro da caixa
         assert!(e.text.is_some());
+    }
+
+    #[test]
+    fn empty_text_box_scales_with_font_size() {
+        let mut e = Editor::test_new(800, 600);
+        e.sel = Some(Rect { x: 0, y: 0, w: 800, h: 600 });
+        e.set_tool(Tool::Text);
+        e.on_mouse_down(Point { x: 100, y: 100 });
+        e.text_size = 10;
+        let small = e.text_box().unwrap();
+        e.text_size = 80;
+        let big = e.text_box().unwrap();
+        assert!(small.w < big.w, "caixa vazia deve diminuir com a fonte");
+        assert!(small.w < 120, "sem piso fixo de 120px");
     }
 
     #[test]
