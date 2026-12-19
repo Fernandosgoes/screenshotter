@@ -31,8 +31,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_DELETE, VK_ESCAPE, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CS_DBLCLKS, CreateWindowExW, DefWindowProcW, HWND_TOPMOST, IDC_ARROW, LoadCursorW,
-    RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetCursor, SetForegroundWindow,
+    CS_DBLCLKS, CreateWindowExW, DefWindowProcW, HWND_TOPMOST,
+    RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow,
     AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, MF_STRING, SetWindowPos, ShowWindow,
     TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, WM_CHAR, WM_KEYDOWN, WM_LBUTTONDOWN,
     WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSW,
@@ -113,7 +113,7 @@ pub fn create() -> windows::core::Result<HWND> {
             style: CS_DBLCLKS,
             lpfnWndProc: Some(wnd_proc),
             hInstance: hinst,
-            hCursor: LoadCursorW(None, IDC_ARROW)?,
+            hCursor: crate::cursor::arrow(),
             lpszClassName: CLASS,
             ..Default::default()
         };
@@ -177,6 +177,8 @@ pub fn start_capture(settings: &Settings) -> windows::core::Result<()> {
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), origin.x, origin.y, w, h, SWP_SHOWWINDOW | SWP_NOACTIVATE);
         let _ = SetForegroundWindow(hwnd);
         SetCapture(hwnd);
+        // Com o mouse capturado o Windows não manda WM_SETCURSOR: aplica a seta própria já.
+        crate::cursor::set_arrow();
         let _ = InvalidateRect(Some(hwnd), None, false);
     }
     Ok(())
@@ -236,6 +238,8 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             LRESULT(0)
         }
         WM_MOUSEMOVE => {
+            // Reforça a seta própria (sem WM_SETCURSOR enquanto o mouse está capturado).
+            crate::cursor::set_arrow();
             let shift = (wp.0 & MK_SHIFT_FLAG) != 0 || key_down(VK_SHIFT.0 as i32);
             let p = lparam_point(lp);
             SESSION.with(|s| {
@@ -253,13 +257,9 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             LRESULT(0)
         }
         WM_SETCURSOR => {
-            // Cursor sempre a seta normal (como no Lightshot). Definimos aqui de propósito:
-            // evita o "carregando" que o Windows mostra logo depois de iniciar o app.
-            unsafe {
-                if let Ok(cursor) = LoadCursorW(None, IDC_ARROW) {
-                    SetCursor(Some(cursor));
-                }
-            }
+            // Cursor sempre a seta, mas a cópia própria (ver cursor.rs): a seta do sistema
+            // vira "seta com bolinha" enquanto qualquer programa está abrindo.
+            crate::cursor::set_arrow();
             LRESULT(1)
         }
         WM_LBUTTONUP => {

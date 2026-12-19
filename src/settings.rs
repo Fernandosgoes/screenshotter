@@ -20,8 +20,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForSystem;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
-    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW, IDC_ARROW,
-    LoadCursorW, MB_ICONINFORMATION, MB_OK, MessageBoxW, RegisterClassW, SW_SHOW, SWP_NOMOVE,
+    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW,
+    MB_ICONINFORMATION, MB_OK, MessageBoxW, RegisterClassW, SW_SHOW, SWP_NOMOVE,
     SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendMessageW,
     SetForegroundWindow, SetWindowPos, ShowWindow, SystemParametersInfoW, WINDOW_EX_STYLE,
     WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
@@ -147,13 +147,14 @@ fn layout(n_hk: usize) -> Lay {
     let text_track = (TRACK_X, y, TRACK_W, 24.0);
     let text_value = (W - M - 60.0, y, 60.0, 24.0);
     y += 24.0 + 18.0;
-    let fw = (INNER - 2.0 * GAP) / 3.0;
+    // Fontes em grade de 3 colunas, como os atalhos.
+    let font_rows = TextFont::ALL.len().div_ceil(3) as f32;
     let fonts = TextFont::ALL
         .iter()
         .enumerate()
-        .map(|(i, f)| (*f, (M + i as f32 * (fw + GAP), y, fw, BTN_H)))
+        .map(|(i, f)| (*f, (M + (i % 3) as f32 * (col_w + GAP), y + (i / 3) as f32 * (BTN_H + GAP), col_w, BTN_H)))
         .collect();
-    y += BTN_H + 18.0;
+    y += font_rows * BTN_H + (font_rows - 1.0) * GAP + 18.0;
     let sai_y = y;
     y += 16.0 + 8.0;
     let fmt_y = y;
@@ -707,12 +708,9 @@ fn paint(hwnd: HWND) {
         text(hdc, s, lay.text_value, &format!("{} pt", st.text), 13.0, 500, ui, INK, DT_RIGHT);
 
         for (f, r) in lay.fonts.iter() {
-            let face = match f {
-                TextFont::Bricolage => w!("Bricolage Grotesque"),
-                TextFont::Poppins => w!("Poppins"),
-                TextFont::Orbitron => w!("Orbitron"),
-            };
-            text(hdc, s, *r, f.family(), 12.0, 500, face, if st.font == *f { WHITE } else { BTN_INK }, DT_CENTER);
+            let face = windows::core::HSTRING::from(f.face());
+            let ink = if st.font == *f { WHITE } else { BTN_INK };
+            text(hdc, s, *r, f.label(), 12.0, 500, PCWSTR(face.as_ptr()), ink, DT_CENTER);
         }
 
         text(hdc, s, (M, lay.fmt_y, 120.0, BTN_H), "Formato", 13.0, 400, ui, INK, DT_LEFT);
@@ -817,7 +815,7 @@ pub fn open(main: HWND) {
             lpfnWndProc: Some(proc),
             hInstance: hinst.into(),
             lpszClassName: CLASS,
-            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+            hCursor: crate::cursor::arrow(),
             hbrBackground: HBRUSH(GetStockObject(WHITE_BRUSH).0),
             ..Default::default()
         };

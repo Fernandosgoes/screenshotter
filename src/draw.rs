@@ -18,7 +18,6 @@ use windows::Win32::Graphics::Gdi::{
     HDC, HGDIOBJ, LineTo, MoveToEx, NULL_BRUSH, Polyline, PS_SOLID, Rectangle, RGBQUAD,
     SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
 };
-use windows::core::w;
 
 fn pt(p: Point) -> POINT {
     POINT { x: p.x, y: p.y }
@@ -205,25 +204,18 @@ pub unsafe fn paint_annotation(hdc: HDC, a: &Annotation, dx: i32, dy: i32, hint_
     }
 }
 
-/// Fonte escolhida nas configurações (0 Bricolage, 1 Poppins, 2 Orbitron).
+/// Fonte escolhida nas configurações (posição em `TextFont::ALL`).
 static TEXT_FONT: AtomicU8 = AtomicU8::new(0);
 
 /// Define a fonte dos textos desenhados (balões). Vale para a tela e para a exportação.
 pub fn set_text_font(f: TextFont) {
-    let v = match f {
-        TextFont::Bricolage => 0,
-        TextFont::Poppins => 1,
-        TextFont::Orbitron => 2,
-    };
-    TEXT_FONT.store(v, Ordering::Relaxed);
+    let v = TextFont::ALL.iter().position(|x| *x == f).unwrap_or(0);
+    TEXT_FONT.store(v as u8, Ordering::Relaxed);
 }
 
 unsafe fn create_font(size: i32) -> windows::Win32::Graphics::Gdi::HFONT {
-    let face = match TEXT_FONT.load(Ordering::Relaxed) {
-        1 => w!("Poppins"),
-        2 => w!("Orbitron"),
-        _ => w!("Bricolage Grotesque"),
-    };
+    let font = TextFont::ALL.get(TEXT_FONT.load(Ordering::Relaxed) as usize).copied().unwrap_or_default();
+    let face = windows::core::HSTRING::from(font.face());
     unsafe {
         CreateFontW(
             -size,
@@ -239,7 +231,7 @@ unsafe fn create_font(size: i32) -> windows::Win32::Graphics::Gdi::HFONT {
             windows::Win32::Graphics::Gdi::CLIP_DEFAULT_PRECIS,
             CLEARTYPE_QUALITY,
             0,
-            face,
+            windows::core::PCWSTR(face.as_ptr()),
         )
     }
 }

@@ -7,6 +7,7 @@
 
 mod capture;
 mod config;
+mod cursor;
 mod draw;
 mod editor;
 mod export;

@@ -27,17 +27,48 @@ pub enum TextFont {
     Bricolage,
     Poppins,
     Orbitron,
+    /// Fonte de interface do Windows (a mesma do VS Code). Já vem instalada, não é embutida.
+    SegoeUi,
+    /// Parecida com a Segoe UI, mas embutida: sai igual em qualquer PC.
+    Inter,
+    /// Fonte de código do VS Code e do Windows Terminal (largura fixa).
+    Cascadia,
 }
 
 impl TextFont {
-    pub const ALL: [TextFont; 3] = [TextFont::Bricolage, TextFont::Poppins, TextFont::Orbitron];
+    pub const ALL: [TextFont; 6] = [
+        TextFont::Bricolage,
+        TextFont::Poppins,
+        TextFont::Orbitron,
+        TextFont::SegoeUi,
+        TextFont::Inter,
+        TextFont::Cascadia,
+    ];
 
-    /// Nome da família, como o Windows a conhece (é o que o GDI procura).
-    pub fn family(self) -> &'static str {
+    /// Nome exato da versão seminegrito (peso dos textos), como o GDI a conhece. Fontes
+    /// variáveis aparecem no Windows como uma família por peso, com nomes próprios: pedir só
+    /// "Bricolage Grotesque" não acha nada e o Windows troca por Arial sem avisar.
+    /// O teste `fonts::every_text_font_resolves_by_name` garante que todos existem.
+    pub fn face(self) -> &'static str {
         match self {
-            TextFont::Bricolage => "Bricolage Grotesque",
+            TextFont::Bricolage => "Bricolage Grotesque 14pt SemiBold",
+            TextFont::Poppins => "Poppins",
+            TextFont::Orbitron => "Orbitron SemiBold",
+            TextFont::SegoeUi => "Segoe UI Semibold",
+            TextFont::Inter => "Inter Variable Text SemiBold",
+            TextFont::Cascadia => "Cascadia Code SemiBold",
+        }
+    }
+
+    /// Nome curto para o botão das configurações.
+    pub fn label(self) -> &'static str {
+        match self {
+            TextFont::Bricolage => "Bricolage",
             TextFont::Poppins => "Poppins",
             TextFont::Orbitron => "Orbitron",
+            TextFont::SegoeUi => "Segoe UI",
+            TextFont::Inter => "Inter",
+            TextFont::Cascadia => "Cascadia Code",
         }
     }
 }

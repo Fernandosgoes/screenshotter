@@ -2,3 +2,5 @@ target/
 *.json.bak
 settings.json
 dist/
+
+/Screenshotter.exe
